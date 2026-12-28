@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0f17">
+  <title>Phone Touchpad</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Full-screen edge-to-edge touchpad surface -->
+    <main id="pad" class="pad" aria-label="Touchpad surface">
+      <div class="pad-hint" id="padHint">
+        <div class="hint-title">Full-Screen Touchpad</div>
+        <div class="hint-sub">
+          1 finger: Move &amp; Tap • Double-tap &amp; drag: Drag<br>
+          2 fingers: Scroll / Right-tap / Pinch • 3 fingers: Mid-tap / Swipe<br>
+          Press Back or Exit to close on laptop
+        </div>
+      </div>
+      <div class="gesture-badge hidden" id="gestureBadge"></div>
+    </main>
+
+    <!-- Minimal floating controls overlay -->
+    <header class="floating-topbar">
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Connecting…</span>
+        <span class="ping" id="pingText"></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnInvert" type="button" title="Invert Sides (180°)" aria-label="Invert touchpad 180 degrees">⇅</button>
+        <button class="icon-btn" id="btnKeyboard" type="button" title="Keyboard" aria-label="Toggle keyboard">⌨</button>
+        <button class="icon-btn" id="btnMedia" type="button" title="Media Controls" aria-label="Toggle media controls">⏯</button>
+        <button class="icon-btn" id="btnFullscreen" type="button" title="Fullscreen" aria-label="Toggle fullscreen">⛶</button>
+        <button class="icon-btn" id="btnSettings" type="button" title="Settings" aria-label="Toggle settings">⚙</button>
+        <button class="icon-btn danger" id="btnExit" type="button" title="Back &amp; Quit" aria-label="Exit and stop laptop app">✕</button>
+      </div>
+    </header>
+
+    <section id="mediaDrawer" class="floating-drawer hidden" aria-label="Media Controls">
+      <div class="chip-row">
+        <button class="chip" data-key="media_prev">⏮ Prev</button>
+        <button class="chip" data-key="media_play_pause">⏯ Play/Pause</button>
+        <button class="chip" data-key="media_next">⏭ Next</button>
+        <button class="chip" data-key="volume_mute">🔇 Mute</button>
+        <button class="chip" data-key="volume_down">🔉 Vol -</button>
+        <button class="chip" data-key="volume_up">🔊 Vol +</button>
+        <button class="chip" data-key="browser_back">◀ Back</button>
+        <button class="chip" data-key="browser_forward">Fwd ▶</button>
+      </div>
+    </section>
+
+    <section id="keyboardDrawer" class="floating-drawer hidden" aria-label="Keyboard">
+      <div class="kbd-input-row">
+        <input id="kbdInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Tap here to type on your laptop…">
+        <button class="chip primary" id="btnEnterKey" type="button">Enter ↵</button>
+        <button class="chip" id="btnBackspaceKey" type="button">⌫</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip mod" data-mod="ctrl">Ctrl</button>
+        <button class="chip mod" data-mod="alt">Alt</button>
+        <button class="chip mod" data-mod="shift">Shift</button>
+        <button class="chip mod" data-mod="win">Win</button>
+        <button class="chip" data-key="escape">Esc</button>
+        <button class="chip" data-key="tab">Tab</button>
+        <button class="chip" data-key="delete">Del</button>
+        <button class="chip" data-key="left">←</button>
+        <button class="chip" data-key="up">↑</button>
+        <button class="chip" data-key="down">↓</button>
+        <button class="chip" data-key="right">→</button>
+        <button class="chip" data-combo="ctrl+c">Copy</button>
+        <button class="chip" data-combo="ctrl+v">Paste</button>
+        <button class="chip" data-combo="ctrl+z">Undo</button>
+        <button class="chip" data-combo="alt+tab">Alt+Tab</button>
+      </div>
+    </section>
+
+    <!-- Optional physical-style buttons (toggled in Settings, hidden by default for full-screen pad) -->
+    <footer id="mouseButtons" class="floating-buttons hidden">
+      <button id="btnLeft" class="mouse-btn" type="button">Left</button>
+      <button id="btnDragLock" class="mouse-btn mid" type="button">Drag Lock</button>
+      <button id="btnRight" class="mouse-btn" type="button">Right</button>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Touchpad Settings</h2>
+          <button class="icon-btn" id="btnCloseSettings" type="button">✕</button>
+        </div>
+        <label class="setting-row">
+          <span>Pointer Sensitivity: <strong id="valSensitivity">1.6x</strong></span>
+          <input id="optSensitivity" type="range" min="0.4" max="4.0" step="0.1" value="1.6">
+        </label>
+        <label class="setting-row">
+          <span>Scroll Speed: <strong id="valScroll">1.2x</strong></span>
+          <input id="optScroll" type="range" min="0.3" max="3.0" step="0.1" value="1.2">
+        </label>
+        <label class="toggle-row">
+          <span>Pointer Acceleration</span>
+          <input id="optAccel" type="checkbox" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Natural Scrolling</span>
+          <input id="optNatural" type="checkbox" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Tap to Click</span>
+          <input id="optTapClick" type="checkbox" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Double-Tap &amp; Drag</span>
+          <input id="optTapDrag" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Haptic Feedback</span>
+          <input id="optHaptics" type="checkbox" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Always Landscape (Horizontal)</span>
+          <input id="optForceLandscape" type="checkbox" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Invert Sides (180°)</span>
+          <input id="optInvert" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>Show Bottom Click Buttons</span>
+          <input id="optShowButtons" type="checkbox">
+        </label>
+        <button id="btnInstallApp" class="primary-btn hidden" type="button">Install Phone App</button>
+      </div>
+    </div>
+
+    <!-- PIN Pairing Modal -->
+    <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Pairing PIN">
+      <form id="pinForm" class="modal-card">
+        <h2>Enter Laptop PIN</h2>
+        <p class="modal-desc">Check the window or <code>/connect</code> page on your laptop for the 4-digit PIN.</p>
+        <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="one-time-code" required>
+        <p id="pinError" class="pin-error hidden"></p>
+        <button class="primary-btn" type="submit">Connect</button>
+      </form>
+    </div>
+
+    <!-- Ended Overlay -->
+    <div id="endedModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Session Ended">
+      <div class="modal-card">
+        <h2>Touchpad Closed</h2>
+        <p class="modal-desc">The touchpad session has ended and the laptop program has closed. You can close this browser tab.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
